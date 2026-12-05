@@ -72,13 +72,16 @@ commands.
   (selftest PASS: ask + follow, sources resolved).
 - The normal-Chrome user-agent workaround for headless AI Mode was verified 2026-11-20;
   the new landing was verified live 2026-12-05.
+- 2026-12-05: versioning established. Baseline `v0.1.0` (tag + GitHub release);
+  `gask version` / `-V, --version` read from `package.json` (single source of truth).
+  CLI messages pass reviewed for the house communication style: contractions,
+  next-step guidance on every error, no em dashes.
 - Still unversioned: no `package.json` version, tags or releases (proposed: semver
   baseline `0.1.0` + `gask version`).
 
 ## Open items
 
-- Decide on versioning: semver baseline in `package.json`, `gask version` command,
-  git tags + GitHub releases; selector/UI fixes are the dominant breakage mode.
+- None tracked.
 
 ## Pointers
 

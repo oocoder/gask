@@ -50,10 +50,12 @@ There's no Google login and nothing to configure.
 | `gask selftest` | Ask + follow-up round trip |
 | `gask show` | Open the same profile in a visible window (for a captcha or consent page) |
 | `gask stop` | Stop the background Chrome |
+| `gask version` | Print the version |
 
 Options: `--json`, `--timeout <seconds>` (default 90), `--no-resolve` (keep
 Google redirect links), `--stop` (shut Chrome down right after answering),
-`-v` (progress on stderr). Pass `-` as the question, or
+`-v` (progress on stderr), `-V, --version` (print the version and exit). Pass
+`-` as the question, or
 pipe it in, to read from stdin.
 
 ### JSON output

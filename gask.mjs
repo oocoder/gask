@@ -28,6 +28,7 @@ const LAST = path.join(HOME, 'last.json');
 const LOCK = path.join(HOME, 'lock');
 
 const EXIT = { OK: 0, ERR: 1, TIMEOUT: 2, BLOCKED: 3, UNAVAILABLE: 4, CHROME: 5 };
+const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 class GaskError extends Error {
   constructor(code, msg) { super(msg); this.code = code; }
@@ -96,7 +97,7 @@ async function startChrome({ headed = false } = {}) {
   child.unref();
   patchState({ pid: child.pid, headed, startedAt: Date.now() });
   for (let i = 0; i < 40; i++) { await sleep(250); if (await cdpUp()) break; }
-  if (!(await cdpUp())) throw new GaskError(EXIT.CHROME, `Chrome did not open its debug port ${PORT}`);
+  if (!(await cdpUp())) throw new GaskError(EXIT.CHROME, `Chrome didn't open its debug port ${PORT}. Run \`gask stop\` and try again.`);
   log(`started ${headed ? 'headed' : 'headless'} Chrome pid ${child.pid}`);
 }
 
@@ -162,7 +163,7 @@ async function openFresh(page) {
   await page.goto(AI_URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await checkBlocked(page);
   try { await page.locator(BOXV).first().waitFor({ timeout: 15_000 }); }
-  catch { await checkBlocked(page); throw new GaskError(EXIT.UNAVAILABLE, 'AI Mode input box not found (page layout may have changed).'); }
+  catch { await checkBlocked(page); throw new GaskError(EXIT.UNAVAILABLE, 'AI Mode input box not found. Google most likely changed the page again. Run `gask show` to see what it serves now, then update the selector (docs/INTERNALS.md).'); }
 }
 
 // ---------- ask / extract ----------
@@ -310,7 +311,7 @@ async function runQuery(question, { follow = false, timeoutMs = 90_000, resolve 
       turn: raw.turns, conversationUrl: page.url(), elapsedMs: w.ms, askedAt: new Date().toISOString(),
     };
     writeJSON(LAST, result);
-    if (!w.done) result.error = `timed out after ${Math.round(timeoutMs / 1000)}s; answer may be partial`;
+    if (!w.done) result.error = `timed out after ${Math.round(timeoutMs / 1000)}s. The answer may be partial; ask again or raise --timeout.`;
     return result;
   });
 }
@@ -330,7 +331,7 @@ function printResult(r, json) {
 }
 
 // ---------- commands ----------
-const USAGE = `gask: ask Google AI Mode from the command line (headless Chrome)
+const USAGE = `gask ${VERSION}: ask Google AI Mode from the command line (headless Chrome)
 
   gask ask "question"     new conversation, print answer + sources
   gask follow "question"  follow-up in the same conversation
@@ -340,8 +341,10 @@ const USAGE = `gask: ask Google AI Mode from the command line (headless Chrome)
   gask selftest           ask + follow-up round trip; prints PASS/FAIL
   gask show               reopen the same profile in a visible window (captcha/consent)
   gask stop               stop the background Chrome
+  gask version            print the version
 
   options: --json  --timeout <seconds> (default 90)  --no-resolve  -v
+           -V, --version   print the version and exit
            --stop   shut Chrome down right after answering (one-off use)
 
   Chrome stays up between calls and stops itself after GASK_IDLE_MINUTES
@@ -359,6 +362,7 @@ function parseArgs(argv) {
     else if (a === '--stop') o.stop = true;
     else if (a === '--no-resolve') o.resolve = false;
     else if (a === '-v' || a === '--verbose') VERBOSE = true;
+    else if (a === '-V' || a === '--version') o.version = true;
     else if (a === '--timeout') o.timeoutMs = Number(argv[++i]) * 1000;
     else if (a === '-h' || a === '--help') o.help = true;
     else o.rest.push(a);
@@ -378,6 +382,7 @@ async function main() {
   const [cmd, ...argv] = process.argv.slice(2);
   const o = parseArgs(argv);
   if (!cmd || o.help || cmd === 'help' || cmd === '-h' || cmd === '--help') { console.log(USAGE); return EXIT.OK; }
+  if (o.version || cmd === 'version' || cmd === '-V' || cmd === '--version') { console.log(`gask ${VERSION}`); return EXIT.OK; }
 
   switch (cmd) {
     case '_reaper': await reaper(); return EXIT.OK;
@@ -393,7 +398,7 @@ async function main() {
 
     case 'read': {
       const r = readJSON(LAST, null);
-      if (!r) throw new GaskError(EXIT.ERR, 'no previous answer');
+      if (!r) throw new GaskError(EXIT.ERR, 'no previous answer yet. Ask something first with `gask ask`.');
       printResult(r, o.json);
       return EXIT.OK;
     }

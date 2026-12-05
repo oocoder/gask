@@ -1,5 +1,6 @@
 {
   "name": "gask",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "CLI that asks Google AI Mode a question through a headless Chrome and prints the answer with sources",

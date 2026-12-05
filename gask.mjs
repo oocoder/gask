@@ -15,7 +15,11 @@ const CHROME = process.env.GASK_CHROME || '/Applications/Google Chrome.app/Conte
 const MIN_GAP_MS = Number(process.env.GASK_MIN_GAP_SECONDS || 8) * 1000;
 const IDLE_MS = Number(process.env.GASK_IDLE_MINUTES || 1) * 60_000;
 const AI_URL = 'https://www.google.com/search?udm=50&hl=en';
-const BOX = 'textarea[aria-label="Ask anything"]';
+// Google has shipped both variants of the input box: originally labeled via
+// aria-label="Ask anything", later (2026-12) via placeholder only. Keep both.
+const BOX_SEL = ['textarea[aria-label="Ask anything"]', 'textarea[placeholder^="Ask"]'];
+const BOX = BOX_SEL.join(', ');          // in-page querySelectorAll group
+const BOXV = BOX_SEL.map(s => `${s}:visible`).join(', '); // playwright :visible group
 const CDP = `http://127.0.0.1:${PORT}`;
 
 const PROFILE = path.join(HOME, 'profile');
@@ -157,7 +161,7 @@ async function checkBlocked(page) {
 async function openFresh(page) {
   await page.goto(AI_URL, { waitUntil: 'domcontentloaded', timeout: 30_000 });
   await checkBlocked(page);
-  try { await page.locator(`${BOX}:visible`).first().waitFor({ timeout: 15_000 }); }
+  try { await page.locator(BOXV).first().waitFor({ timeout: 15_000 }); }
   catch { await checkBlocked(page); throw new GaskError(EXIT.UNAVAILABLE, 'AI Mode input box not found (page layout may have changed).'); }
 }
 
@@ -170,7 +174,7 @@ const pageState = () => {
 
 async function submitAndWait(page, question, timeoutMs) {
   const before = await page.evaluate(pageState);
-  const box = page.locator(`${BOX}:visible`).first();
+  const box = page.locator(BOXV).first();
   await box.click();
   await box.fill(question);
   await page.keyboard.press('Enter');
@@ -193,13 +197,13 @@ async function submitAndWait(page, question, timeoutMs) {
 
 // Runs in the page. Pulls the newest reply's text (citation chips and the source
 // cards hidden so they don't pollute it) and the raw source links.
-const extractLast = () => {
+const extractLast = (boxSel) => {
   const h3s = [...document.querySelectorAll('h3')].filter(e => /^AI Mode reply for/.test(e.innerText));
   const h = h3s[h3s.length - 1];
   if (!h) return null;
   const prev = h3s[h3s.length - 2];
   // Each reply carries its own hidden textarea, so only the visible main input marks the boundary.
-  const mainBox = [...document.querySelectorAll('textarea[aria-label="Ask anything"]')].find(t => t.offsetWidth || t.offsetHeight);
+  const mainBox = [...document.querySelectorAll(boxSel)].find(t => t.offsetWidth || t.offsetHeight);
   let c = h;
   while (c.parentElement && c.parentElement !== document.body) {
     const par = c.parentElement;
@@ -297,7 +301,7 @@ async function runQuery(question, { follow = false, timeoutMs = 90_000, resolve 
     patchState({ lastQueryAt: Date.now() });
     const w = await submitAndWait(page, question, timeoutMs);
     patchState({ lastQueryAt: Date.now() });
-    const raw = await page.evaluate(extractLast);
+    const raw = await page.evaluate(extractLast, BOX);
     if (!raw) throw new GaskError(EXIT.TIMEOUT, 'no reply appeared');
     const answer = cleanAnswer(raw);
     const sources = await resolveSources(page, raw.sources, resolve);

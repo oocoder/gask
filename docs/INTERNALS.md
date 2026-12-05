@@ -23,7 +23,10 @@ Moved verbatim from OUTLINE.md §2 and §3 (2026-11-20).
   about your query" to "AI Mode response is ready". gask waits for that plus 2
   stable ticks, and falls back to about 7s of no text change.
 - **Extraction**: anchors on stable English text, not obfuscated class names:
-  the `h3` "AI Mode reply for ...", the visible `textarea[aria-label="Ask anything"]`,
+  the `h3` "AI Mode reply for ...", the visible input box (selector group:
+  `textarea[aria-label="Ask anything"]` or `textarea[placeholder^="Ask"]` —
+  Google moved the label from aria-label to placeholder in the 2026-12 landing
+  redesign; `gask.mjs` passes the group to the page as the `extractLast` argument),
   "AI can make mistakes". `--lang=en-US` and `hl=en` keep those strings in English.
   Citation chips and source cards are hidden while reading the text.
   Source cards are `a[data-link-behavior=cobrowse]`.

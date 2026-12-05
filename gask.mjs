@@ -27,7 +27,7 @@ const STATE = path.join(HOME, 'state.json');
 const LAST = path.join(HOME, 'last.json');
 const LOCK = path.join(HOME, 'lock');
 
-const EXIT = { OK: 0, ERR: 1, TIMEOUT: 2, BLOCKED: 3, UNAVAILABLE: 4, CHROME: 5 };
+const EXIT = { OK: 0, ERR: 1, USAGE: 2, BLOCKED: 3, UNAVAILABLE: 4, CHROME: 5, TIMEOUT: 6 };
 const VERSION = JSON.parse(fs.readFileSync(new URL('./package.json', import.meta.url), 'utf8')).version;
 
 class GaskError extends Error {
@@ -352,7 +352,7 @@ const USAGE = `gask ${VERSION}: ask Google AI Mode from the command line (headle
   starts a fresh conversation, so raise it for long research sessions.
   question "-" reads it from stdin
 
-exit codes: 0 ok, 1 error/usage, 2 timeout, 3 blocked (captcha), 4 AI Mode unavailable, 5 Chrome failed`;
+exit codes: 0 ok, 1 error, 2 usage, 3 blocked (captcha), 4 AI Mode unavailable, 5 Chrome failed, 6 timeout`;
 
 function parseArgs(argv) {
   const o = { json: false, timeoutMs: 90_000, resolve: true, rest: [] };
@@ -373,7 +373,7 @@ function parseArgs(argv) {
 async function readQuestion(rest) {
   let q = rest.join(' ').trim();
   if (q === '-' || (!q && !process.stdin.isTTY)) q = fs.readFileSync(0, 'utf8').trim();
-  if (!q) throw new GaskError(EXIT.ERR, 'missing question\n\n' + USAGE);
+  if (!q) throw new GaskError(EXIT.USAGE, 'missing question\n\n' + USAGE);
   return q;
 }
 
@@ -381,7 +381,8 @@ async function main() {
   fs.mkdirSync(HOME, { recursive: true });
   const [cmd, ...argv] = process.argv.slice(2);
   const o = parseArgs(argv);
-  if (!cmd || o.help || cmd === 'help' || cmd === '-h' || cmd === '--help') { console.log(USAGE); return EXIT.OK; }
+  if (o.help || cmd === 'help' || cmd === '-h' || cmd === '--help') { console.log(USAGE); return EXIT.OK; }
+  if (!cmd) { console.error(USAGE); return EXIT.USAGE; }
   if (o.version || cmd === 'version' || cmd === '-V' || cmd === '--version') { console.log(`gask ${VERSION}`); return EXIT.OK; }
 
   switch (cmd) {
@@ -460,7 +461,7 @@ async function main() {
       return EXIT.OK;
 
     default:
-      throw new GaskError(EXIT.ERR, `unknown command "${cmd}"\n\n${USAGE}`);
+      throw new GaskError(EXIT.USAGE, `unknown command "${cmd}"\n\n${USAGE}`);
   }
 }
 

@@ -76,8 +76,9 @@ commands.
   `gask version` / `-V, --version` read from `package.json` (single source of truth).
   CLI messages pass reviewed for the house communication style: contractions,
   next-step guidance on every error, no em dashes.
-- Still unversioned: no `package.json` version, tags or releases (proposed: semver
-  baseline `0.1.0` + `gask version`).
+- 2026-12-05: standard CLI contract (`v0.2.0`): help on `-h`/`--help`/`help`,
+  version on `version`/`-V`/`--version`, bare `gask` prints usage to stderr,
+  usage errors exit 2, timeout moved 2 to 6 (shared contract with muse).
 
 ## Open items
 

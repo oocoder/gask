@@ -54,9 +54,17 @@ There's no Google login and nothing to configure.
 
 Options: `--json`, `--timeout <seconds>` (default 90), `--no-resolve` (keep
 Google redirect links), `--stop` (shut Chrome down right after answering),
-`-v` (progress on stderr), `-V, --version` (print the version and exit). Pass
+`-v` (progress on stderr), `-V, --version` (print the version and exit).
+Help is on `-h`, `--help` and `help`. Pass
 `-` as the question, or
 pipe it in, to read from stdin.
+
+### Exit codes
+
+`0` ok, `1` error, `2` usage (bare `gask`, unknown command, missing
+question), `3` blocked (captcha or consent; run `gask show`, solve it, then
+`gask stop`), `4` AI Mode unavailable (the page layout likely changed; run
+`gask show` to see what Google serves now), `5` Chrome failed, `6` timeout.
 
 ### JSON output
 
